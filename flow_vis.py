@@ -42,15 +42,15 @@ def make_colorwheel():
 
     # RY
     colorwheel[0:RY, 0] = 255
-    colorwheel[0:RY, 1] = np.floor(255*np.arange(0,RY)/RY)
+    colorwheel[0:RY, 1] = np.floor(255*np.arange(0, RY)/RY)
     col = col+RY
     # YG
-    colorwheel[col:col+YG, 0] = 255 - np.floor(255*np.arange(0,YG)/YG)
+    colorwheel[col:col+YG, 0] = 255 - np.floor(255*np.arange(0, YG)/YG)
     colorwheel[col:col+YG, 1] = 255
     col = col+YG
     # GC
     colorwheel[col:col+GC, 1] = 255
-    colorwheel[col:col+GC, 2] = np.floor(255*np.arange(0,GC)/GC)
+    colorwheel[col:col+GC, 2] = np.floor(255*np.arange(0, GC)/GC)
     col = col+GC
     # CB
     colorwheel[col:col+CB, 1] = 255 - np.floor(255*np.arange(CB)/CB)
@@ -58,7 +58,7 @@ def make_colorwheel():
     col = col+CB
     # BM
     colorwheel[col:col+BM, 2] = 255
-    colorwheel[col:col+BM, 0] = np.floor(255*np.arange(0,BM)/BM)
+    colorwheel[col:col+BM, 0] = np.floor(255*np.arange(0, BM)/BM)
     col = col+BM
     # MR
     colorwheel[col:col+MR, 2] = 255 - np.floor(255*np.arange(MR)/MR)
@@ -95,18 +95,18 @@ def flow_compute_color(u, v, convert_to_bgr=False):
 
     for i in range(colorwheel.shape[1]):
 
-        tmp = colorwheel[:,i]
+        tmp = colorwheel[:, i]
         col0 = tmp[k0] / 255.0
         col1 = tmp[k1] / 255.0
         col = (1-f)*col0 + f*col1
 
         idx = (rad <= 1)
-        col[idx]  = 1 - rad[idx] * (1-col[idx])
+        col[idx] = 1 - rad[idx] * (1-col[idx])
         col[~idx] = col[~idx] * 0.75   # out of range?
 
         # Note the 2-i => BGR instead of RGB
         ch_idx = 2-i if convert_to_bgr else i
-        flow_image[:,:,ch_idx] = np.floor(255 * col)
+        flow_image[:, :, ch_idx] = np.floor(255 * col)
 
     return flow_image
 
@@ -129,8 +129,8 @@ def flow_to_color(flow_uv, clip_flow=None, convert_to_bgr=False):
     if clip_flow is not None:
         flow_uv = np.clip(flow_uv, 0, clip_flow)
 
-    u = flow_uv[:,:,0]
-    v = flow_uv[:,:,1]
+    u = flow_uv[:, :, 0]
+    v = flow_uv[:, :, 1]
 
     rad = np.sqrt(np.square(u) + np.square(v))
     rad_max = np.max(rad)
@@ -140,3 +140,27 @@ def flow_to_color(flow_uv, clip_flow=None, convert_to_bgr=False):
     v = v / (rad_max + epsilon)
 
     return flow_compute_color(u, v, convert_to_bgr)
+
+
+def flowfile_to_np(flo_file, width, height):
+    dtype = np.dtype([
+        ("moveY", np.float32),
+        ("moveX", np.float32),
+    ])
+    frame_raw = np.fromfile(flo_file, dtype=dtype)
+    frame_2d = frame_raw[1:].reshape((height, width))  # skip headder
+    numpy_array = np.zeros((height, width, 2))
+    for y in range(height):
+        for x in range(width):
+            my, mx = frame_2d[y][x]
+            numpy_array[y][x][0] = mx
+            numpy_array[y][x][1] = my
+
+    return numpy_array
+
+
+def flowfile_to_np_and_color(flo_file, width, height, clip_flow=None, convert_to_bgr=False):
+    frame_np = flowfile_to_np(flo_file, width, height)
+    frame_color = flow_to_color(
+        frame_np, clip_flow=clip_flow, convert_to_bgr=convert_to_bgr)
+    return frame_np, frame_color

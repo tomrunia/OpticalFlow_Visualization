@@ -10,8 +10,11 @@ In Proc. IEEE International Conference on Computer Vision (ICCV), 2007.
 ```
 
 ## Usage
-
-One-liner: `flow_color = flow_vis.flow_to_color(flow_uv, convert_to_bgr=False)`
+```python
+flow_uv = flow_vis.flowfile_to_np("./path_to_flowfile.flo", width, height)
+flow_color = flow_vis.flow_to_color(flow_uv, convert_to_bgr=False)
+flow_uv, flow_color = flow_vis.flowfile_to_np_and_color("./path_to_flowfile.flo", width, height, convert_to_bgr=False)
+```
 
 ## Examples visualizations 
 
